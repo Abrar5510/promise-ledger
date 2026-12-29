@@ -22,9 +22,10 @@ Mei`;
 
 const dayLabel = (date: string | null) => festival.days.find((d) => d.date === date)?.label ?? date ?? "";
 const button =
-  "rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium transition active:translate-y-px hover:border-foreground/40 disabled:opacity-50";
+  "border border-edge bg-surface px-4 py-2 font-medium whitespace-nowrap transition hover:bg-hover active:translate-y-px disabled:opacity-60";
 const primary =
-  "rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition active:translate-y-px hover:opacity-85 disabled:opacity-50";
+  "border border-foreground bg-foreground px-4 py-2 font-medium whitespace-nowrap text-background transition hover:bg-muted active:translate-y-px disabled:opacity-60";
+const link = "py-1 whitespace-nowrap underline underline-offset-4 hover:decoration-2";
 
 export default function Ledger() {
   const [added, setAdded] = useState<Added>(EMPTY);
@@ -49,15 +50,15 @@ export default function Ledger() {
   const shown = staff ? commitments.filter((c) => c.madeBy === staff) : commitments;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">The Promise Ledger</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-xl font-bold">The Promise Ledger</h1>
+          <p className="mt-1 text-muted">
             {festival.name}, {festival.days[1].label} to {festival.days[3].label}. Everything Fieldday has said yes to.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {added.sources.length > 0 && (
             <button className={button} onClick={() => update(EMPTY)}>
               Remove pasted ({added.sources.length})
@@ -69,24 +70,24 @@ export default function Ledger() {
         </div>
       </header>
 
-      <p className="mt-8 text-lg">
-        <span className="font-mono font-semibold">{commitments.length}</span> promises found in{" "}
-        <span className="font-mono font-semibold">{sources.length}</span> emails, call notes and contracts.{" "}
-        <span className={clashes.length ? "font-semibold text-accent" : "font-semibold"}>
-          {clashes.length === 0 ? "No clashes." : `${clashes.length} can't all be kept.`}
+      <p className="mt-10 max-w-3xl text-3xl leading-tight font-bold text-balance sm:text-4xl">
+        {commitments.length} promises made.{" "}
+        <span className={`inline-block ${clashes.length ? "text-accent" : ""}`}>
+          {clashes.length === 0 ? "No clashes." : `${clashes.length} ${clashes.length === 1 ? "clash" : "clashes"} to sort out.`}
         </span>
       </p>
+      <p className="mt-3 text-muted">Found in {sources.length} emails, call notes and contracts.</p>
 
-      <section className="mt-8" aria-labelledby="clashes">
-        <h2 id="clashes" className="text-sm font-semibold">
+      <section className="mt-10" aria-labelledby="clashes">
+        <h2 id="clashes" className="text-xl font-bold">
           Clashes
         </h2>
         {clashes.length === 0 ? (
-          <p className="mt-3 rounded-md border border-line bg-surface p-4 text-sm text-muted">
+          <p className="mt-3 text-muted">
             Nothing clashes. Add a conversation to check it against the ledger.
           </p>
         ) : (
-          <ul className="mt-3 overflow-hidden rounded-md border border-line bg-surface">
+          <ul className="mt-3 border-t-2 border-foreground">
             {clashes.map((clash) => (
               <ClashRow
                 key={clash.id}
@@ -101,55 +102,59 @@ export default function Ledger() {
         )}
       </section>
 
-      <section className="mt-10" aria-labelledby="capacity">
-        <h2 id="capacity" className="text-sm font-semibold">
+      <section className="mt-14" aria-labelledby="capacity">
+        <h2 id="capacity" className="text-xl font-bold">
           Promised against what exists
         </h2>
-        <div className="mt-3 grid gap-x-10 gap-y-4 sm:grid-cols-2">
-          {festival.resources
-            .filter((r) => r.kind === "countable")
-            .map((r) => {
-              const days = r.per === "day" ? festival.days.map((d) => d.date) : [null];
-              const peak = days
-                .map((day) => ({ day, total: promisedTotal(firm, r, day) }))
-                .sort((a, b) => b.total - a.total)[0];
-              const over = peak.total > r.capacity!;
-              return (
-                <div key={r.id}>
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span>
+        <table className="mt-3 w-full border-t-2 border-foreground text-left">
+          <thead>
+            <tr className="border-b border-line text-muted">
+              <th className="py-2 pr-3 font-medium">Item</th>
+              <th className="px-2 py-2 text-right font-medium sm:w-32">Promised</th>
+              <th className="px-2 py-2 text-right font-medium sm:w-32">Exist</th>
+              <th className="py-2 pl-2 text-right font-medium sm:w-32">Left</th>
+            </tr>
+          </thead>
+          <tbody>
+            {festival.resources
+              .filter((r) => r.kind === "countable")
+              .map((r) => {
+                const days = r.per === "day" ? festival.days.map((d) => d.date) : [null];
+                const peak = days
+                  .map((day) => ({ day, total: promisedTotal(firm, r, day) }))
+                  .sort((a, b) => b.total - a.total)[0];
+                const left = r.capacity! - peak.total;
+                return (
+                  <tr key={r.id} className="border-b border-line align-baseline">
+                    <th scope="row" className="py-2.5 pr-3 font-medium">
                       {r.name}
-                      {peak.day && <span className="text-muted">, busiest day {dayLabel(peak.day)}</span>}
-                    </span>
-                    <span className={`font-mono ${over ? "font-semibold text-accent" : ""}`}>
-                      {peak.total} of {r.capacity}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 rounded-md bg-line" role="presentation">
-                    <div
-                      className={`h-full rounded-md ${over ? "bg-accent" : "bg-foreground/70"}`}
-                      style={{ width: `${Math.min(100, (peak.total / r.capacity!) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-        </div>
+                      {peak.day && <span className="block font-normal text-muted">Busiest day, {dayLabel(peak.day)}</span>}
+                    </th>
+                    <td className="px-2 py-2.5 text-right">{peak.total}</td>
+                    <td className="px-2 py-2.5 text-right">{r.capacity}</td>
+                    <td className={`py-2.5 pl-2 text-right font-bold ${left < 0 ? "text-accent" : ""}`}>
+                      {left < 0 ? `${-left} short` : left}
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
       </section>
 
-      <section className="mt-10" aria-labelledby="all">
+      <section className="mt-14" aria-labelledby="all">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="all" className="text-sm font-semibold">
+          <h2 id="all" className="text-xl font-bold">
             Every promise
           </h2>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by who promised">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by who promised">
             {[null, ...festival.staff.map((s) => s.name)].map((name) => (
               <button
                 key={name ?? "all"}
                 aria-pressed={staff === name}
                 onClick={() => setStaff(name)}
-                className={`rounded-md px-2.5 py-1 text-sm transition ${
-                  staff === name ? "bg-foreground text-background" : "text-muted hover:text-foreground"
+                className={`px-3 py-1.5 ${
+                  staff === name ? "bg-foreground text-background" : "hover:bg-hover"
                 }`}
               >
                 {name ? name.split(" ")[0] : "Everyone"}
@@ -157,37 +162,36 @@ export default function Ledger() {
             ))}
           </div>
         </div>
-        <div className="mt-3 overflow-x-auto rounded-md border border-line bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-line text-muted">
+        {/* a table on wide screens; on a phone each row stacks */}
+        <table className="mt-3 block w-full border-t-2 border-foreground text-left sm:table">
+            <thead className="hidden border-b border-line text-muted sm:table-header-group">
               <tr>
-                <th className="px-3 py-2 font-medium">Promised to</th>
+                <th className="py-2 pr-3 font-medium">Promised to</th>
                 <th className="px-3 py-2 font-medium">What</th>
                 <th className="px-3 py-2 font-medium">By</th>
-                <th className="px-3 py-2 font-medium">
+                <th className="py-2 pl-3 font-medium">
                   <span className="sr-only">Source</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block sm:table-row-group">
               {shown.map((c) => (
-                <tr key={c.id} className="border-b border-line last:border-0">
-                  <td className="px-3 py-2 whitespace-nowrap">{c.madeTo}</td>
-                  <td className="px-3 py-2">
+                <tr key={c.id} className="block border-b border-line py-2 align-baseline sm:table-row">
+                  <td className="block font-medium sm:table-cell sm:py-2 sm:pr-3 sm:whitespace-nowrap">{c.madeTo}</td>
+                  <td className="block sm:table-cell sm:px-3 sm:py-2">
                     {c.summary}
                     {c.status === "tentative" && <span className="ml-2 text-muted">(not counted)</span>}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-muted">{c.madeBy}</td>
-                  <td className="px-3 py-2 text-right">
-                    <button className="whitespace-nowrap underline underline-offset-2" onClick={() => setViewing(c)}>
+                  <td className="inline-block text-muted sm:table-cell sm:px-3 sm:py-2 sm:whitespace-nowrap">{c.madeBy}</td>
+                  <td className="inline-block pl-4 sm:table-cell sm:py-2 sm:pl-3 sm:text-right">
+                    <button className={link} onClick={() => setViewing(c)}>
                       See where
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </table>
       </section>
 
       {viewing && (
@@ -244,53 +248,54 @@ function ClashRow({
   };
 
   return (
-    <li className="border-b border-line last:border-0">
+    <li className="border-b border-line">
       <button
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-baseline justify-between gap-4 px-4 py-3 text-left hover:bg-accent-soft"
+        className="flex w-full flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3 text-left hover:bg-hover"
       >
-        <span className="font-medium text-accent">{clash.headline}</span>
-        <span className="shrink-0 text-sm text-muted">
+        <span className="text-lg font-semibold text-accent">{clash.headline}</span>
+        <span className="text-muted">
           {commitments.length} {commitments.length === 1 ? "promise" : "promises"}, {people.size}{" "}
           {people.size === 1 ? "person" : "people"}
+          <span className="ml-4 inline-block w-10 text-foreground underline underline-offset-4">{open ? "Hide" : "Show"}</span>
         </span>
       </button>
       {open && (
-        <div className="border-t border-line px-4 py-4">
-          <ul className="grid gap-3">
+        <div className="bg-surface p-4 sm:p-5">
+          <ul className="grid gap-4">
             {commitments.map((c) => (
-              <li key={c.id} className="text-sm">
+              <li key={c.id}>
                 <p>
                   <span className="font-medium">{c.madeBy}</span> to{" "}
                   <span className="font-medium">{c.madeTo}</span>: {c.summary}
                 </p>
                 <p className="mt-0.5 text-muted">
                   &ldquo;{c.quote}&rdquo;{" "}
-                  <button className="underline underline-offset-2" onClick={() => onView(c)}>
+                  <button className={link} onClick={() => onView(c)}>
                     See where
                   </button>
                 </p>
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <button className={button} onClick={writeDraft} disabled={state === "loading"}>
-              {state === "loading" ? "Drafting..." : draft ? "Draft again" : "Draft a fix"}
+              {state === "loading" ? "Drafting" : draft ? "Draft again" : "Draft a fix"}
             </button>
             {state === "error" && (
-              <span className="text-sm text-accent" role="alert">
+              <span className="text-accent" role="alert">
                 Could not draft that just now. Try again.
               </span>
             )}
           </div>
-          {state === "loading" && !draft && <div className="mt-3 h-32 animate-pulse rounded-md bg-line" />}
+          {state === "loading" && !draft && <div className="mt-3 h-32 animate-pulse bg-hover motion-reduce:animate-none" />}
           {draft && (
             <div className="mt-3">
-              <pre className="rounded-md border border-line bg-background p-3 font-sans text-sm whitespace-pre-wrap">
+              <pre className="border border-line bg-background p-4 font-sans whitespace-pre-wrap">
                 {draft}
               </pre>
-              <p className="mt-1.5 text-sm text-muted">A draft for you to edit and send. Nothing has been sent.</p>
+              <p className="mt-2 text-muted">A draft for you to edit and send. Nothing has been sent.</p>
             </div>
           )}
         </div>
@@ -307,16 +312,17 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-lg border-l border-line bg-surface p-0 text-foreground"
+      aria-label={title}
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-lg bg-surface p-0 text-foreground"
     >
-      <div className="flex h-full flex-col p-6">
+      <div className="flex h-full flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-xl font-bold">{title}</h2>
           <button className={button} onClick={onClose}>
             Close
           </button>
         </div>
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="mt-4 -m-1 min-h-0 flex-1 overflow-y-auto p-1">{children}</div>
       </div>
     </dialog>
   );
@@ -326,24 +332,24 @@ function SourceSheet({ commitment, source, onClose }: { commitment: Commitment; 
   const at = source.body.toLowerCase().indexOf(commitment.quote.toLowerCase());
   return (
     <Sheet title={source.subject} onClose={onClose}>
-      <p className="text-sm text-muted">
+      <p className="text-muted">
         {source.kind === "call-note" ? "Call note" : source.kind === "contract" ? "Contract" : "Email"}, {source.date}
         {source.from && `. From ${source.from} to ${source.to}.`}
       </p>
-      <p className="mt-4 text-sm whitespace-pre-wrap leading-relaxed">
+      <p className="mt-4 leading-relaxed whitespace-pre-wrap">
         {at < 0 ? (
           source.body
         ) : (
           <>
             {source.body.slice(0, at)}
-            <mark className="rounded-sm bg-mark px-0.5 text-foreground">
+            <mark className="bg-mark px-0.5 font-medium text-foreground">
               {source.body.slice(at, at + commitment.quote.length)}
             </mark>
             {source.body.slice(at + commitment.quote.length)}
           </>
         )}
       </p>
-      <p className="mt-6 border-t border-line pt-4 text-sm">
+      <p className="mt-6 border-t border-line pt-4">
         Read as: <span className="font-medium">{commitment.madeBy}</span> promised{" "}
         <span className="font-medium">{commitment.madeTo}</span> {commitment.summary}
         {commitment.status === "tentative" && " (not confirmed, so not counted)"}.
@@ -373,7 +379,7 @@ function AddSheet({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
       if (data.commitments.length === 0) {
         setMessage("No promises in that one. Nothing was added.");
@@ -390,7 +396,7 @@ function AddSheet({
   return (
     <Sheet title="Add a conversation" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-2">
-        <label htmlFor="text" className="text-sm font-medium">
+        <label htmlFor="text" className="font-medium">
           Email, call note or contract clause
         </label>
         <textarea
@@ -400,19 +406,19 @@ function AddSheet({
           maxLength={8000}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="rounded-md border border-line bg-background p-3 text-sm focus:outline-2 focus:outline-foreground"
+          className="border border-edge bg-background p-3"
         />
-        <p className="text-sm text-muted">
+        <p className="text-muted">
           Paste it as it is. Promises are pulled out and checked against everything already in the ledger.
         </p>
         {message && (
-          <p className="text-sm text-accent" role="alert">
+          <p className="text-accent" role="alert">
             {message}
           </p>
         )}
         <div className="mt-2 flex gap-2">
           <button type="submit" className={primary} disabled={state === "loading"}>
-            {state === "loading" ? "Reading..." : "Read it"}
+            {state === "loading" ? "Reading" : "Read it"}
           </button>
           <button type="button" className={button} onClick={() => setText(EXAMPLE)}>
             Use an example

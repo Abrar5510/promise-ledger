@@ -8,7 +8,8 @@ export const EMPTY: Added = { sources: [], commitments: [] };
 
 export function loadAdded(): Added {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "") as Added;
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "");
+    return Array.isArray(saved?.sources) && Array.isArray(saved.commitments) ? saved : EMPTY;
   } catch {
     return EMPTY;
   }

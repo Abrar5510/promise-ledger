@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
+/* Ledger paper: pale green, ruled, with red kept for whatever is overdrawn. */
 :root {
-  --background: #fafafa;
-  --surface: #ffffff;
-  --foreground: #18181b;
-  --muted: #5f5f68;
-  --line: #e4e4e7;
-  --accent: #c2281d;
-  --accent-soft: #fdecea;
-  --mark: #fde68a;
+  color-scheme: light dark;
+  --background: light-dark(#edf4e9, #111a14);
+  --surface: light-dark(#fafcf8, #19251d);
+  --foreground: light-dark(#16241b, #e5eee3);
+  --muted: light-dark(#48594d, #a9baac);
+  --line: light-dark(#b4ccaf, #35493b);
+  --edge: light-dark(#6d8a70, #6f8a75);
+  --accent: light-dark(#b3231a, #ff9184);
+  --hover: light-dark(#ddead7, #213126);
+  --mark: light-dark(#ffd9d2, #6b2a22);
 }
 
 @theme inline {
@@ -17,32 +20,25 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
+  --color-hover: var(--hover);
   --color-mark: var(--mark);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0c0e;
-    --surface: #151518;
-    --foreground: #ededf0;
-    --muted: #a1a1aa;
-    --line: #2a2a2f;
-    --accent: #ff6b5e;
-    --accent-soft: #2b1513;
-    --mark: #7a5c00;
-  }
+  --font-sans: var(--font-spline);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-spline), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(button, textarea):focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 2px;
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(10 24 15 / 0.55);
 }
