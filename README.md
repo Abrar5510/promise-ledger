@@ -1,5 +1,7 @@
 # The Promise Ledger
 
+![The ledger: clashing promises and what was promised against what exists](docs/screenshots/01-ledger.png)
+
 Affinda AI Innovation Challenge, Backstage track.
 
 Fieldday's five staff say "yes" to artists and vendors across emails, calls and contracts. The Promise Ledger
